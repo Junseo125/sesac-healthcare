@@ -1,0 +1,6 @@
+# 모든 글자 파일의 줄바꿈을 LF로 통일 (Windows·Mac에서 파일 지문이 같아지도록)
+* text=auto eol=lf
+# 그림·엑셀은 글자 파일이 아니므로 건드리지 않음
+*.png binary
+*.jpg binary
+*.xlsx binary
