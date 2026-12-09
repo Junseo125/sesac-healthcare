@@ -17,3 +17,4 @@ bash days/day05/tools/check_repo.sh days/day05/sample_repo
 
 ## 한계
 나이 230 같은 불가능한 값과 학습 데이터로 잰 정확도는 점검기가 찾지 못해 사람이 확인해야 한다.
+

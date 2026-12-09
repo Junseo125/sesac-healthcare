@@ -1,0 +1,9 @@
+column,name_ko,unit,dtype,min,max,note
+id,대상자 번호,-,str,,,SYN-001 또는 VIS-0001 형식 (수업용 합성 번호)
+sex,성별,-,str,,,M 또는 F
+age,나이,세,int,19,110,만 나이
+height_cm,키,cm,float,120,210,m로 적으면(1.70) 범위 밖으로 걸림
+weight_kg,체중,kg,float,25,250,
+sbp,수축기 혈압,mmHg,int,60,260,이완기보다 커야 함
+dbp,이완기 혈압,mmHg,int,30,160,
+fpg,공복혈당,mg/dL,int,40,600,8시간 이상 금식 후

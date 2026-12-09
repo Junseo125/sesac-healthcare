@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+.hand_start
+
+# Claude/OMC 작업 상태, 개인 에디터 설정
+.omc/
+.vscode/
+data/synthetic/day08_hospitals_synth_cp949.csv
+data/processed/day08_hospitals_clean.csv
+data/processed/day08_hospitals_clean.parquet
