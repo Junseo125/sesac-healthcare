@@ -10,3 +10,11 @@ __pycache__/
 data/synthetic/day08_hospitals_synth_cp949.csv
 data/processed/day08_hospitals_clean.csv
 data/processed/day08_hospitals_clean.parquet
+db/*.duckdb
+db/*.wal
+data/synthetic/day09_hospitals_synth.csv
+data/raw/
+data/interim/
+exports/tableau/day11_*.csv
+.env
+**/.env
