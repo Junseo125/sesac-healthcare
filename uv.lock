@@ -539,6 +539,7 @@ dependencies = [
     { name = "pandas" },
     { name = "pyarrow" },
     { name = "pytest" },
+    { name = "requests" },
     { name = "seaborn" },
     { name = "streamlit" },
 ]
@@ -551,6 +552,7 @@ requires-dist = [
     { name = "pandas", specifier = "==3.1.2" },
     { name = "pyarrow", specifier = "==26.0.1" },
     { name = "pytest", specifier = "==9.2.0" },
+    { name = "requests", specifier = ">=2.34.2" },
     { name = "seaborn", specifier = ">=0.13.2" },
     { name = "streamlit", specifier = ">=1.68.0" },
 ]
