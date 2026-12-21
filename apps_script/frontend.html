@@ -371,6 +371,7 @@ const ICONS = {
   x: 'M18 6 6 18 M6 6l12 12',
   arrow: 'M5 12h14 M12 5l7 7-7 7',
   sheet: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h8 M10 9H8',
+  users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75',
   database: 'M12 3c4.97 0 9 1.34 9 3s-4.03 3-9 3-9-1.34-9-3 4.03-3 9-3z M21 6v6c0 1.66-4.03 3-9 3s-9-1.34-9-3V6 M21 12v6c0 1.66-4.03 3-9 3s-9-1.34-9-3v-6',
 };
 function icon(name, cls) {
@@ -438,41 +439,6 @@ function maxBy(d, name) {
 
 /* ───────── 주제별 KPI(시트를 고쳐도 다시 계산된다) ───────── */
 const KPI = {
-  d07() {
-    const bp = ds('d07_bp'), dong = ds('d07_dong'), bf = ds('d07_bmi_fpg');
-    const total = sum(bp.col('인원'));
-    const htn = sum(bp.rows.filter(r => /^고혈압 \d기/.test(bp.get(r, '혈압단계'))).map(r => bp.get(r, '인원')));
-    const top = maxBy(dong, '고혈압비율(%)');
-    const ifg = sum(bf.col('공복혈당장애')) + sum(bf.col('당뇨병 범위')), bfTotal = sum(bf.col('정상')) + ifg;
-    return [
-      { label: '판정 인원', value: fmt(total) + '명', sub: '방문검진 합성 명단' },
-      { label: '고혈압 1·2기', value: pct(htn, total), sub: fmt(htn) + '명', status: htn / total > .4 ? ['warning', '10명 중 4명 이상'] : null },
-      { label: '고혈압 비율 최고 동', value: top ? dong.get(top, '동') : '—', sub: top ? fmt(dong.get(top, '고혈압비율(%)')) + '%' : '' },
-      { label: '공복혈당장애 이상', value: pct(ifg, bfTotal), sub: fmt(ifg) + '명' },
-    ];
-  },
-  d08() {
-    const s = ds('d08_sido'), m = ds('d08_er_month'), h = ds('d08_er_hour');
-    const docs = sum(s.col('의사수')), pop = sum(s.col('인구'));
-    const topS = maxBy(s, '의사_10만명당'), peak = maxBy(h, '방문수');
-    return [
-      { label: '전국 의사 10만 명당', value: fmt(docs / pop * 1e5) + '명', sub: '시군구 ' + fmt(sum(s.col('시군구수'))) + '곳 합산' },
-      { label: '의사 밀도 1위 시도', value: topS ? s.get(topS, '시도') : '—', sub: topS ? fmt(s.get(topS, '의사_10만명당')) + '명' : '' },
-      { label: '응급실 연간 방문', value: fmt(sum(m.col('방문수'))) + '건', sub: '월평균 ' + fmt(sum(m.col('방문수')) / Math.max(1, m.rows.length), 0) + '건' },
-      { label: '방문 최다 시간대', value: peak ? h.get(peak, '시') : '—', sub: peak ? fmt(h.get(peak, '방문수')) + '건' : '' },
-    ];
-  },
-  d10() {
-    const m = ds('d10_month'), dept = ds('d10_dept'), dx = ds('d10_dx');
-    const total = sum(m.col('진료건수'));
-    const topD = maxBy(dept, '건수'), topX = maxBy(dx, '건수');
-    return [
-      { label: '총 진료 건수', value: fmt(total) + '건', sub: m.rows.length + '개월' },
-      { label: '월평균', value: fmt(total / Math.max(1, m.rows.length), 0) + '건', sub: '' },
-      { label: '최다 진료과', value: topD ? dept.get(topD, '진료과') : '—', sub: topD ? pct(num(dept.get(topD, '건수')), sum(dept.col('건수'))) : '' },
-      { label: '최다 상병', value: topX ? dx.get(topX, '상병코드') : '—', sub: topX ? dx.get(topX, '상병명') : '' },
-    ];
-  },
   d11() {
     const g = ds('d11_gu'), a = ds('d11_air');
     const ph = sum(g.col('약국수')), open = sum(g.col('지금영업약국'));
@@ -494,29 +460,17 @@ const KPI = {
       { label: '소아청소년과', value: fmt(sum(g.col('소아청소년과'))) + '곳', sub: '' },
     ];
   },
-  d13() {
-    const ba = ds('d13_before_after'), p = ds('d13_problems'), dc = ds('d13_dong');
-    const rowRow = ba.rows.find(r => ba.get(r, '지표') === '행 수');
-    const before = rowRow ? num(ba.get(rowRow, '정제 전')) : NaN, after = rowRow ? num(ba.get(rowRow, '정제 후')) : NaN;
-    const gap = sum(dc.col('차이'));
+  mw() {
+    const g = ds('mw_sido'), t = ds('mw_trend');
+    const docs = sum(g.col('의사')), nurse = sum(g.col('간호사'));
+    const first = t.rows[0], last = t.rows[t.rows.length - 1];
+    const d0 = first ? num(t.get(first, '의사')) : NaN, d1 = last ? num(t.get(last, '의사')) : NaN;
+    const top = maxBy(g, '의사');
     return [
-      { label: '정제 전 → 후 행 수', value: fmt(before) + ' → ' + fmt(after), sub: fmt(before - after) + '행 제거' },
-      { label: '발견한 문제 유형', value: fmt(p.rows.length) + '종', sub: '해당 행 ' + fmt(sum(p.col('행수'))) + '행' },
-      { label: '보낸 건수와의 차이', value: fmt(Math.abs(gap)) + '건', sub: gap < 0 ? '정제 후 줄어듦 · 동 ' + dc.rows.length + '곳' : '동 ' + dc.rows.length + '곳',
-        status: gap !== 0 ? ['warning', '재전송 확인 필요'] : ['good', '일치'] },
-      { label: '정제 규칙', value: 'R01~R10', sub: 'docs/cleaning_rules.md' },
-    ];
-  },
-  d14() {
-    const g = ds('d14_gate');
-    const pass = g.rows.filter(r => g.get(r, '게이트') === '통과').length;
-    const missing = sum(g.rows.filter(r => g.get(r, '게이트') !== '통과').map(r => g.get(r, '실제양성')));
-    const truth = sum(g.col('실제양성'));
-    return [
-      { label: '게이트 통과', value: pass + ' / ' + g.rows.length + '일', sub: '', status: pass < g.rows.length ? ['critical', '차단일 있음'] : ['good', '전부 통과'] },
-      { label: '보고에서 빠진 양성', value: fmt(missing) + '건', sub: '실제 양성의 ' + pct(missing, truth) },
-      { label: '7일 실제 양성', value: fmt(truth) + '건', sub: '' },
-      { label: '접수 행 수', value: fmt(sum(g.col('행수'))) + '행', sub: '7개 파일' },
+      { label: '병원 종사 의사(2023)', value: fmt(docs) + '명', sub: '17개 시도 합계' },
+      { label: '간호사(2023)', value: fmt(nurse) + '명', sub: '의사 1명당 ' + fmt(nurse / docs, 1) + '명' },
+      { label: '의사 증가', value: isFinite(d0) && d0 ? '+' + fmt((d1 / d0 - 1) * 100, 1) + '%' : '—', sub: first && last ? t.get(first, '연도') + '→' + t.get(last, '연도') : '' },
+      { label: '의사 최다 시도', value: top ? g.get(top, '시도') : '—', sub: top ? pct(num(g.get(top, '의사')), docs) + ' 집중' : '', status: top && num(g.get(top, '의사')) / docs > .3 ? ['warning', '수도권 쏠림'] : null },
     ];
   },
   d16() {
@@ -524,28 +478,24 @@ const KPI = {
     const col = ili.col('2026-27');
     let li = -1; col.forEach((v, i) => { if (isFinite(num(v))) li = i; });
     const latest = li >= 0 ? num(col[li]) : NaN, week = li >= 0 ? ili.get(ili.rows[li], '주') : '';
-    const up = maxBy(yoy, '증감률(%)'), topR = maxBy(rv, '발생률');
+    const up = maxBy(yoy, '증감률(%)'), topR = maxBy(rv, '발생률'), ts = ds('d16_tsutsu'), topT = maxBy(ts, '발생률');
     const ratio = latest / 12.9;
     return [
       { label: '최신 ILI (2026-27)', value: fmt(latest), sub: week + ' · 외래 1,000명당', status: ratio > 1 ? ['critical', '유행기준의 ' + ratio.toFixed(1) + '배'] : ['good', '유행기준 이하'] },
       { label: '1~11월 최대 증가', value: up ? yoy.get(up, '감염병') : '—', sub: up ? '+' + fmt(yoy.get(up, '증감률(%)')) + '%' : '' },
       { label: '수두 발생률 1위', value: topR ? rv.get(topR, '지역') : '—', sub: topR ? '10만 명당 ' + fmt(rv.get(topR, '발생률')) : '' },
-      { label: '기준 시점', value: '12-17', sub: '포털 최종 업데이트 · 잠정' },
+      { label: '쯔쯔가무시증 발생률 1위', value: topT ? ts.get(topT, '지역') : '—', sub: topT ? '10만 명당 ' + fmt(ts.get(topT, '발생률')) + ' · 2025' : '' },
     ];
   },
 };
 function kpisFor(topicId) { try { return KPI[topicId] ? KPI[topicId]() : []; } catch (e) { console.warn(e); return []; } }
 
 const SUGGEST = {
-  all: ['8일 실습 전체에서 보건소가 가장 먼저 대응할 3가지는?', '합성 자료와 실제 통계를 구분해 믿을 수 있는 결론만 정리해 줘', '데이터 품질 관점에서 가장 위험한 지점은?'],
-  d07: ['연령대가 올라갈수록 혈압 단계가 어떻게 달라지나?', '고혈압 관리를 위해 우선 방문할 동은?', '비만과 공복혈당의 관계를 요약해 줘'],
-  d08: ['의사 밀도가 낮은 지역의 공통점은?', '응급실 인력 배치에 참고할 시간대·월 패턴은?', '평균 진료비 변화에서 눈여겨볼 점은?'],
-  d10: ['진료 수요가 많은 진료과와 상병은?', '월별 진료 건수의 계절 패턴은?', '연령·성별 진료 구조의 특징은?'],
+  all: ['실제 공개 통계 전체에서 보건소가 가장 먼저 대응할 3가지는?', '서울의 의료 접근성 격차를 데이터로 요약해 줘', '감염병 지표 중 지금 가장 주의할 신호는?'],
   d11: ['일요일 밤 약국 접근성이 취약한 구는?', '대기질과 의료 접근성을 함께 보면 어떤 구가 취약한가?', '약국 영업 데이터 해석 시 주의점은?'],
   d12: ['MRI와 소아청소년과가 부족한 구는?', '일요일 진료 기관 분포의 불균형은?', '연도별 개설 추이를 해석할 때 주의점은?'],
-  d13: ['정제로 무엇이 얼마나 바뀌었나?', '가장 흔한 데이터 문제와 예방책은?', '동별 차이가 생긴 원인과 후속 조치는?'],
-  d14: ['품질 게이트가 양성 보고에 준 영향은?', '차단된 날의 양성을 어떻게 보완해야 하나?', '게이트 기준을 더 개선하려면?'],
-  d16: ['이번 인플루엔자 절기는 지난 절기와 비교해 어떤가?', '전년 대비 크게 늘어난 감염병과 대응은?', '수두 지역 비교에서 건수와 발생률 순위가 다른 이유는?'],
+  mw: ['2015~2023 의료인력은 직종별로 어떻게 변했나?', '시도별 의료인력 분포에서 눈여겨볼 불균형은?', '인구 보정 없이 이 숫자를 비교할 때 주의점은?'],
+  d16: ['이번 인플루엔자 절기는 지난 절기와 비교해 어떤가?', '수두·성홍열·쯔쯔가무시증 지역 분포의 차이는?', '전년 대비 크게 늘어난 감염병과 대응은?'],
 };
 
 /* ───────── 차트 색(dataviz 참조 팔레트) ───────── */
@@ -678,16 +628,15 @@ function renderView() {
 
 function renderOverview(page) {
   const D = state.data.datasets;
-  const real = D.filter(d => d.kind === '공개').length;
   const rows = D.reduce((a, d) => a + d.rows.length, 0);
   page.appendChild(el('section', { class: 'hero' },
     el('div', { class: 'hero-glow' }),
     el('div', { class: 'eyebrow', style: 'color:rgba(255,255,255,.85)' }, icon('pulse', 'sm'), 'sesac-healthcare · 서울헬스데이터랩'),
-    el('h2', null, '실습 8일의 데이터를 한 화면에서,', el('br'), 'AI 인사이트와 함께 읽습니다'),
-    el('p', { text: '방문검진부터 감염병 감시까지 저장소에서 만든 산출물을 시트(' + state.data.sheet.name + ')에 모았습니다. 숫자는 시트를 고치면 바로 바뀝니다.' }),
+    el('h2', null, '실제 공개 보건 통계를 한 화면에서,', el('br'), 'AI 인사이트와 함께 읽습니다'),
+    el('p', { text: '질병관리청·건강보험심사평가원·서울시·보건복지부가 공개한 실제 통계만 시트(' + state.data.sheet.name + ')에 모았습니다. 합성 자료는 쓰지 않습니다.' }),
     el('div', { class: 'hero-stats' },
       heroStat(state.data.topics.length, '실습 주제'), heroStat(D.length, '데이터셋'),
-      heroStat(real + ' / ' + (D.length - real), '공개 / 합성'), heroStat(fmt(rows), '집계 행')),
+      heroStat(new Set(D.map(d => d.source.split(/[ (·]/)[0])).size, '공개 출처'), heroStat(fmt(rows), '집계 행')),
     el('button', { class: 'hero-cta', type: 'button', onclick: () => { setScope('all'); ask(SUGGEST.all[0]); } }, icon('sparkle'), '전체 데이터 AI 브리핑 받기')));
 
   page.appendChild(el('div', { class: 'section-title' }, icon('grid', 'sm'), '실습 주제'));
@@ -743,7 +692,7 @@ function renderCard(d) {
   const card = el('article', { class: 'card' + (wide ? ' wide' : ''), id: 'card-' + d.id },
     el('div', { class: 'card-head' },
       el('div', null, el('div', { class: 'card-title', text: d.title }),
-        el('div', { class: 'card-meta' }, el('span', { class: 'badge' + (d.kind === '공개' ? ' real' : ''), text: d.kind === '공개' ? '공개 통계' : '합성 자료' }),
+        el('div', { class: 'card-meta' }, el('span', { class: 'badge' + (d.kind === '공개' ? ' real' : ''), text: d.kind === '공개' ? '실제 공개 통계' : d.kind }),
           el('span', { class: 'unit', text: '단위 ' + d.unit }))),
       el('div', { class: 'card-actions' }, tbBtn,
         el('button', { class: 'icon-btn', type: 'button', title: 'AI에게 묻기', 'aria-label': 'AI에게 묻기',
