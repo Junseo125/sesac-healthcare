@@ -21,3 +21,4 @@ exports/tableau/day11_*.csv
 data/synthetic/day13_visits_raw.csv
 data/processed/day13_visits_clean.parquet
 days/day13/clean_bug.tmp
+days/day14/.quality_new.py

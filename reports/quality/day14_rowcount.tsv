@@ -1,0 +1,8 @@
+file	rows	declared	diff	status
+lab_results_2026-12-10.csv	2480	2480	0	OK
+lab_results_2026-12-11.csv	2390	2390	0	OK
+lab_results_2026-12-12.csv	1310	1310	0	OK
+lab_results_2026-12-13.csv	1180	1180	0	OK
+lab_results_2026-12-14.csv	2720	2720	0	OK
+lab_results_2026-12-15.csv	2000	2613	-613	ALARM
+lab_results_2026-12-16.csv	2603	2560	43	ALARM
