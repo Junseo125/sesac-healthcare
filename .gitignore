@@ -22,3 +22,8 @@ data/synthetic/day13_visits_raw.csv
 data/processed/day13_visits_clean.parquet
 days/day13/clean_bug.tmp
 days/day14/.quality_new.py
+
+# Google 서비스 계정 키·OAuth 토큰(절대 커밋 금지) — 키는 ~/.config/gspread/ 등 저장소 밖에 둔다
+service_account*.json
+*credentials*.json
+authorized_user*.json
