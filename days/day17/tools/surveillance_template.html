@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>인플루엔자 이상탐지 감시 대시보드 · ILI 2017–2026</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f4f5f7; --surface: #ffffff; --surface2: #f8f9fb; --ink: #16181d; --ink2: #5f6672; --ink3: #8b93a1;
+  --grid: #eceef2; --axis: #c9ced6; --ring: rgba(16,24,40,0.08); --shadow: 0 1px 2px rgba(16,24,40,.04), 0 4px 16px rgba(16,24,40,.06);
+  --s1: #257de0; --s1-soft: rgba(37,125,224,.12); --past: #b9bfc9; --past-covid: #dcdfe4;
+  --good: #0aac23; --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d;
+  --good-bg: #e8f7eb; --warning-bg: #fff6df; --serious-bg: #fdeee6; --critical-bg: #fde9e9;
+  --chip: #eef0f3; --chip-on: #16181d; --chip-on-ink: #ffffff; --accent-ink: #1b64be;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #0d0e11; --surface: #17191d; --surface2: #1d2025; --ink: #eef0f3; --ink2: #a3aab5; --ink3: #737b87;
+    --grid: #2a2d33; --axis: #434852; --ring: rgba(255,255,255,0.08); --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+    --s1: #338ced; --s1-soft: rgba(51,140,237,.18); --past: #4f5560; --past-covid: #33373e;
+    --good-bg: rgba(10,172,35,.14); --warning-bg: rgba(251,179,21,.14); --serious-bg: rgba(241,138,89,.15); --critical-bg: rgba(220,60,61,.17);
+    --chip: #24272d; --chip-on: #eef0f3; --chip-on-ink: #0d0e11; --accent-ink: #84b9f3;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0d0e11; --surface: #17191d; --surface2: #1d2025; --ink: #eef0f3; --ink2: #a3aab5; --ink3: #737b87;
+  --grid: #2a2d33; --axis: #434852; --ring: rgba(255,255,255,0.08); --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  --s1: #338ced; --s1-soft: rgba(51,140,237,.18); --past: #4f5560; --past-covid: #33373e;
+  --good-bg: rgba(10,172,35,.14); --warning-bg: rgba(251,179,21,.14); --serious-bg: rgba(241,138,89,.15); --critical-bg: rgba(220,60,61,.17);
+  --chip: #24272d; --chip-on: #eef0f3; --chip-on-ink: #0d0e11; --accent-ink: #84b9f3;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 14px/1.55 "Pretendard", "Pretendard Variable", system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  -webkit-font-smoothing: antialiased; font-feature-settings: "tnum"; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; border-radius: 6px; }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 0 24px 48px; }
+
+/* 상단 바 */
+.topbar { position: sticky; top: 0; z-index: 10; backdrop-filter: saturate(180%) blur(12px);
+  background: color-mix(in srgb, var(--page) 82%, transparent); border-bottom: 1px solid var(--ring); }
+.topbar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 14px; padding-bottom: 14px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.logo { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--s1), #6a4ce2); color: #fff; font-weight: 700; font-size: 15px; }
+.brand h1 { font-size: 17px; margin: 0; letter-spacing: -0.01em; }
+.brand p { margin: 0; font-size: 12.5px; color: var(--ink2); }
+.seg { display: inline-flex; background: var(--chip); border-radius: 10px; padding: 3px; gap: 2px; }
+.seg button { border: 0; background: transparent; padding: 5px 12px; border-radius: 8px; font-size: 13px; color: var(--ink2); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+
+/* 카드 */
+.grid { display: grid; gap: 16px; margin-top: 20px; }
+.hero { grid-template-columns: minmax(320px, 1.1fr) 2fr; }
+@media (max-width: 960px) { .hero { grid-template-columns: 1fr; } }
+.card { background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); border: 1px solid var(--ring); padding: 20px; min-width: 0; }
+.card h2 { font-size: 15px; margin: 0; letter-spacing: -0.01em; }
+.card .desc { color: var(--ink2); font-size: 13px; margin: 2px 0 0; }
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.eyebrow { font-size: 12px; color: var(--ink3); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+
+/* 현재 상태 */
+.status { position: relative; overflow: hidden; }
+.status::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--lvl); }
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border-radius: 999px;
+  font-size: 13px; font-weight: 600; background: var(--lvl-bg); color: var(--ink); }
+.badge .ico { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--lvl); color: #fff; font-size: 11px; font-weight: 800; }
+.big { font-size: 52px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; margin: 14px 0 2px; }
+.big small { font-size: 16px; font-weight: 500; color: var(--ink2); letter-spacing: 0; margin-left: 4px; }
+.meter { margin: 16px 0 8px; }
+.meter-bar { position: relative; height: 10px; border-radius: 999px; background: var(--chip); overflow: visible; }
+.meter-fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--lvl); }
+.meter-tick { position: absolute; top: -4px; width: 2px; height: 18px; background: var(--ink); border-radius: 1px; }
+.meter-lab { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink2); margin-top: 6px; }
+.status p.note { margin: 12px 0 0; color: var(--ink2); font-size: 13.5px; }
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kpi { background: var(--surface2); border-radius: 12px; padding: 14px 16px; border: 1px solid var(--ring); }
+.kpi .lab { font-size: 12.5px; color: var(--ink2); }
+.kpi .val { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; margin-top: 4px; }
+.kpi .val small { font-size: 13px; font-weight: 500; color: var(--ink2); margin-left: 3px; letter-spacing: 0; }
+.kpi .sub { font-size: 12px; color: var(--ink3); margin-top: 2px; }
+.up { color: var(--critical); } .down { color: var(--good); }
+.ladder { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+.ladder span { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink2); padding: 3px 10px 3px 6px; border-radius: 999px; background: var(--chip); }
+.ladder i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.ladder span.on { background: var(--surface); outline: 1.5px solid var(--ink); color: var(--ink); font-weight: 600; }
+
+/* 차트 */
+.toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink2); border: 1px solid var(--ring); background: var(--surface); padding: 5px 10px; border-radius: 999px; }
+.toggle[aria-pressed="true"] { color: var(--ink); border-color: var(--axis); background: var(--surface2); }
+.toggle .sw { width: 14px; height: 3px; border-radius: 2px; background: currentColor; }
+.chart { position: relative; width: 100%; }
+svg { display: block; overflow: visible; }
+svg text { fill: var(--ink2); font-size: 11.5px; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--ink2); margin-top: 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { display: inline-block; width: 16px; height: 0; border-top: 2px solid; }
+.tip { position: absolute; pointer-events: none; z-index: 20; min-width: 200px; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--ring); border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.16); padding: 10px 12px; font-size: 12.5px; opacity: 0; transition: opacity .12s; }
+.tip .t-date { font-weight: 600; margin-bottom: 6px; }
+.tip .row { display: flex; justify-content: space-between; gap: 16px; color: var(--ink2); }
+.tip .row b { color: var(--ink); font-weight: 600; }
+.tip .hits { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px; }
+.tip .hits span { background: var(--chip); border-radius: 6px; padding: 1px 6px; font-size: 11.5px; }
+
+/* 방법 비교 */
+.two { grid-template-columns: 1.35fr 1fr; }
+@media (max-width: 1000px) { .two { grid-template-columns: 1fr; } }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font-weight: 600; color: var(--ink2); font-size: 12px; padding: 8px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+td { padding: 9px 8px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
+tr.best td { background: var(--s1-soft); }
+tr.best td:first-child { border-radius: 10px 0 0 10px; } tr.best td:last-child { border-radius: 0 10px 10px 0; }
+.mname { font-weight: 600; } .mdesc { color: var(--ink3); font-size: 12px; }
+.pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--s1); color: #fff; margin-left: 6px; vertical-align: 1px; }
+.pill.gray { background: var(--chip); color: var(--ink2); }
+.bar { display: flex; align-items: center; gap: 8px; min-width: 120px; }
+.bar .track { flex: 1; height: 8px; background: var(--chip); border-radius: 999px; overflow: hidden; }
+.bar .fill { height: 100%; border-radius: 999px; }
+.bar .num { width: 40px; text-align: right; font-weight: 600; }
+.algo { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.algo div { background: var(--surface2); border: 1px solid var(--ring); border-radius: 12px; padding: 14px; }
+.algo h3 { margin: 0 0 4px; font-size: 14px; }
+.algo p { margin: 0; color: var(--ink2); font-size: 12.5px; }
+.algo code { font: 12px ui-monospace, SFMono-Regular, Consolas, monospace; background: var(--chip); padding: 1px 5px; border-radius: 5px; color: var(--ink); }
+details { margin-top: 12px; }
+summary { cursor: pointer; color: var(--accent-ink); font-size: 13px; font-weight: 600; }
+.tablewrap { max-height: 360px; overflow: auto; margin-top: 10px; border: 1px solid var(--ring); border-radius: 12px; }
+.tablewrap th { position: sticky; top: 0; background: var(--surface); }
+.foot { color: var(--ink2); font-size: 12.5px; margin-top: 20px; }
+.foot li { margin: 3px 0; }
+.lv { display: inline-flex; align-items: center; gap: 5px; }
+.lv i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">ILI</div>
+      <div>
+        <h1>인플루엔자 이상탐지 감시 대시보드</h1>
+        <p id="subline"></p>
+      </div>
+    </div>
+    <div class="seg" role="group" aria-label="화면 테마">
+      <button data-theme-set="auto" aria-pressed="true">자동</button>
+      <button data-theme-set="light" aria-pressed="false">라이트</button>
+      <button data-theme-set="dark" aria-pressed="false">다크</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- 1. 지금 상태 -->
+  <section class="grid hero">
+    <article class="card status" id="statusCard">
+      <div class="eyebrow">이번 주 경보 단계</div>
+      <div style="margin-top:8px" id="statusBadge"></div>
+      <div class="big" id="statusIli"></div>
+      <div class="meter" aria-hidden="true">
+        <div class="meter-bar"><div class="meter-fill" id="meterFill"></div><div class="meter-tick" id="meterTick"></div></div>
+        <div class="meter-lab"><span>0</span><span id="meterThr"></span><span id="meterMax"></span></div>
+      </div>
+      <div class="ladder" id="ladder"></div>
+      <p class="note" id="statusNote"></p>
+    </article>
+    <div class="kpis" id="kpis"></div>
+  </section>
+
+  <!-- 2. 주간 추이 + 신호 타임라인 -->
+  <section class="grid">
+    <article class="card">
+      <div class="card-head">
+        <div>
+          <h2>주간 ILI와 탐지 신호</h2>
+          <p class="desc">위: 외래 1,000명당 ILI와 절기별 유행기준선 · 아래: 각 방법이 경보를 낸 주</p>
+        </div>
+        <div class="toolbar">
+          <div class="seg" role="group" aria-label="기간" id="rangeSeg">
+            <button data-range="cur" aria-pressed="false">이번 절기</button>
+            <button data-range="3" aria-pressed="false">최근 3절기</button>
+            <button data-range="all" aria-pressed="true">전체 2017–</button>
+          </div>
+          <button class="toggle" id="tgBands" aria-pressed="true">경보 단계 음영</button>
+          <button class="toggle" id="tgStl" aria-pressed="true">STL 이상치</button>
+        </div>
+      </div>
+      <div class="chart" id="mainChart"></div>
+      <div class="chart" id="stripChart" style="margin-top:6px"></div>
+      <div class="legend" id="mainLegend"></div>
+      <div class="tip" id="tip" role="tooltip"></div>
+    </article>
+  </section>
+
+  <!-- 3. 방법 비교 + 절기 겹쳐 보기 -->
+  <section class="grid two">
+    <article class="card">
+      <div class="card-head">
+        <div>
+          <h2>어떤 방법이 가장 좋은가 — 백테스트</h2>
+          <p class="desc">2017-18 ~ 2025-26절기. 유행 시작 = 기준선 이상 2주 연속의 첫 주. 시작 전 8주 안의 경보만 '탐지'로 센다.</p>
+        </div>
+      </div>
+      <table id="methodTable">
+        <thead><tr><th>방법</th><th>탐지</th><th>선행 주수(중앙값)</th><th>오경보율</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="desc" style="margin-top:10px" id="methodNote"></p>
+    </article>
+    <article class="card">
+      <div class="card-head">
+        <div>
+          <h2>절기 겹쳐 보기</h2>
+          <p class="desc">이번 절기를 과거 절기 같은 주차와 비교</p>
+        </div>
+      </div>
+      <div class="chart" id="overlayChart"></div>
+      <div class="legend">
+        <span><i style="border-color:var(--s1);border-top-width:3px"></i>이번 절기</span>
+        <span><i style="border-color:var(--ink);border-top-style:dashed"></i>과거 중앙값(코로나기 제외)</span>
+        <span><i style="border-color:var(--past)"></i>과거 개별 절기</span>
+      </div>
+    </article>
+  </section>
+
+  <!-- 4. 알고리즘 -->
+  <section class="grid">
+    <article class="card">
+      <div class="card-head"><div><h2>감시 알고리즘</h2><p class="desc">같은 주간 ILI 한 줄에 네 가지 방법을 함께 돌린다. 코드는 <code>src/hc/surveillance.py</code>에 있다.</p></div></div>
+      <div class="algo" id="algo"></div>
+      <details>
+        <summary>표로 보기 — 최근 26주 값과 신호</summary>
+        <div class="tablewrap"><table id="dataTable"></table></div>
+      </details>
+    </article>
+  </section>
+
+  <ul class="foot" id="foot"></ul>
+</main>
+
+<script>
+const DATA = /*__DATA__*/null;
+const COLS = DATA.cols;
+const W = DATA.weeks.map(r => Object.fromEntries(COLS.map((c, i) => [c, r[i]])));
+W.forEach(w => { w.t = new Date(w.date + "T00:00:00"); });
+const SEASONS = Object.fromEntries(DATA.seasons.map(s => [s.season, s]));
+const CUR = W[W.length - 1].season;
+const COVID = [2020, 2021];
+const LEVELS = [
+  { name: "정상", icon: "✓", color: "var(--good)", bg: "var(--good-bg)" },
+  { name: "조기신호", icon: "!", color: "var(--warning)", bg: "var(--warning-bg)" },
+  { name: "유행", icon: "▲", color: "var(--serious)", bg: "var(--serious-bg)" },
+  { name: "고강도", icon: "▲", color: "var(--critical)", bg: "var(--critical-bg)" },
+];
+const SIGNALS = [
+  { key: "early", name: "종합 조기신호" },
+  { key: "c1", name: "EARS C1" }, { key: "c2", name: "EARS C2" }, { key: "c3", name: "EARS C3" },
+  { key: "cusum", name: "CUSUM" }, { key: "stl", name: "STL 잔차" },
+];
+const fmt = (v, d = 1) => v == null ? "–" : Number(v).toFixed(d);
+const fmtDate = t => `${t.getFullYear()}.${String(t.getMonth() + 1).padStart(2, "0")}.${String(t.getDate()).padStart(2, "0")}`;
+const ns = "http://www.w3.org/2000/svg";
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS(ns, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function niceMax(v) { const p = Math.pow(10, Math.floor(Math.log10(v))); return Math.ceil(v / p * 2) / 2 * p; }
+function niceTicks(max) {   // 0부터 4~6칸, 1·2·2.5·5 단위의 반올림된 눈금
+  const raw = max / 5, p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * p).find(s => s >= raw);
+  const top = Math.ceil(max / step) * step, out = [];
+  for (let v = 0; v <= top + 1e-9; v += step) out.push(+v.toFixed(6));
+  return out;
+}
+const badge = lv => `<span class="badge" style="--lvl:${LEVELS[lv].color};--lvl-bg:${LEVELS[lv].bg}"><span class="ico">${LEVELS[lv].icon}</span>${LEVELS[lv].name}</span>`;
+
+/* ---------- 테마 ---------- */
+document.querySelectorAll("[data-theme-set]").forEach(b => b.addEventListener("click", () => {
+  const v = b.dataset.themeSet;
+  if (v === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.dataset.theme = v;
+  document.querySelectorAll("[data-theme-set]").forEach(x => x.setAttribute("aria-pressed", x === b));
+}));
+
+/* ---------- 1. 지금 상태 ---------- */
+(function status() {
+  const last = W[W.length - 1], prev = W[W.length - 2];
+  const s = SEASONS[CUR];
+  const cur = W.filter(w => w.season === CUR);
+  const peak = cur.reduce((a, b) => b.ili > a.ili ? b : a);
+  const firstEarly = cur.find(w => w.early || w.level >= 1);
+  const firstAbove = cur.find(w => w.ili >= w.thr);
+  const lv = last.level;
+  document.getElementById("subline").textContent = `${DATA.source} · 마지막 주 ${fmtDate(last.t)} 시작 · ${W.length}주`;
+  const card = document.getElementById("statusCard");
+  card.style.setProperty("--lvl", LEVELS[lv].color); card.style.setProperty("--lvl-bg", LEVELS[lv].bg);
+  document.getElementById("statusBadge").innerHTML = badge(lv);
+  document.getElementById("statusIli").innerHTML = `${fmt(last.ili)}<small>/ 외래 1,000명</small>`;
+  const max = Math.max(niceMax(last.thr * DATA.highMult * 1.25), niceMax(last.ili * 1.1));
+  document.getElementById("meterFill").style.width = `${Math.min(100, last.ili / max * 100)}%`;
+  document.getElementById("meterTick").style.left = `${last.thr / max * 100}%`;
+  document.getElementById("meterThr").textContent = `기준선 ${fmt(last.thr)}`;
+  document.getElementById("meterMax").textContent = `고강도 ${fmt(last.thr * DATA.highMult)}~`;
+  document.getElementById("ladder").innerHTML = LEVELS.map((L, i) =>
+    `<span class="${i === lv ? "on" : ""}"><i style="background:${L.color}"></i>${i} ${L.name}</span>`).join("");
+  const mult = last.ili / last.thr;
+  document.getElementById("statusNote").innerHTML =
+    `${s.label}절기 유행기준선 ${fmt(s.threshold)}(${s.source})의 <b>${fmt(mult)}배</b>입니다. ` +
+    (lv === 3 ? `기준선의 ${DATA.highMult}배를 넘어 고강도 단계입니다.` : lv === 2 ? "기준선을 넘어 유행 단계입니다." : lv === 1 ? "기준선 아래지만 EARS C2 또는 CUSUM이 상승을 감지했습니다." : "특이 신호가 없습니다.") +
+    ` 이번 절기 정점은 ${fmtDate(peak.t)} 주 ${fmt(peak.ili)}입니다.`;
+  const d = last.ili - prev.ili, dp = d / prev.ili * 100;
+  const stlCnt = cur.filter(w => w.stl).length;
+  const kpis = [
+    { lab: "전주 대비", val: `<span class="${d > 0 ? "up" : "down"}">${d > 0 ? "▲" : "▼"} ${fmt(Math.abs(d))}</span>`, sub: `${fmt(prev.ili)} → ${fmt(last.ili)} (${d > 0 ? "+" : ""}${fmt(dp)}%)` },
+    { lab: "이번 절기 정점", val: `${fmt(peak.ili)}<small>‰</small>`, sub: `${fmtDate(peak.t)} 주 · 기준선의 ${fmt(peak.ili / peak.thr)}배` },
+    { lab: "기준선 첫 돌파", val: firstAbove ? `${firstAbove.sw}<small>주차</small>` : "–", sub: firstAbove ? `${fmtDate(firstAbove.t)} 주 (절기 시작부터)` : "아직 없음" },
+    { lab: "STL 이상치(이번 절기)", val: `${stlCnt}<small>주</small>`, sub: stlCnt ? cur.filter(w => w.stl).map(w => fmtDate(w.t).slice(2)).join(", ") : "계절 패턴 안의 움직임" },
+    { lab: "선택한 조기신호 규칙", val: `${fmt(DATA.methods.find(m => m.name === "종합 조기신호")["선행 주수(중앙값)"])}<small>주 먼저</small>`, sub: "과거 절기 유행 시작보다 앞선 주수(중앙값)" },
+    { lab: "오경보율", val: `${fmt(DATA.methods.find(m => m.name === "종합 조기신호")["오경보율(%)"])}<small>%</small>`, sub: `비유행기 ${DATA.methods[0]["비유행 주"]}주 중 ${DATA.methods.find(m => m.name === "종합 조기신호")["오경보 주"]}주` },
+  ];
+  document.getElementById("kpis").innerHTML = kpis.map(k =>
+    `<div class="kpi"><div class="lab">${k.lab}</div><div class="val">${k.val}</div><div class="sub">${k.sub}</div></div>`).join("");
+})();
+
+/* ---------- 2. 주간 추이 + 신호 줄 ---------- */
+const state = { range: "all", bands: true, stl: true };
+const M = { l: 104, r: 18, t: 22, b: 26 };
+const tip = document.getElementById("tip");
+function subset() {
+  if (state.range === "cur") return W.filter(w => w.season === CUR);
+  if (state.range === "3") return W.filter(w => w.season >= CUR - 2);
+  return W;
+}
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+
+function renderMain() {
+  const rows = subset();
+  const host = document.getElementById("mainChart"), strip = document.getElementById("stripChart");
+  host.innerHTML = ""; strip.innerHTML = "";
+  const width = host.clientWidth, H = 320, pw = width - M.l - M.r, ph = H - M.t - M.b;
+  const t0 = rows[0].t.getTime(), t1 = rows[rows.length - 1].t.getTime() + 7 * 864e5;
+  const X = t => M.l + (t - t0) / (t1 - t0) * pw;
+  const yt = niceTicks(Math.max(...rows.map(w => w.ili)) * 1.08), ymax = yt[yt.length - 1];
+  const Y = v => M.t + ph - v / ymax * ph;
+  const svg = el("svg", { width, height: H, role: "img", "aria-label": "주간 ILI 추이 그래프" }, host);
+  // 경보 단계 음영(배경)
+  if (state.bands) rows.forEach(w => {
+    if (w.level === 0) return;
+    el("rect", { x: X(w.t.getTime()), y: M.t, width: Math.max(1, X(w.t.getTime() + 7 * 864e5) - X(w.t.getTime())), height: ph,
+      fill: LEVELS[w.level].bg }, svg);
+  });
+  // 격자 + y축
+  yt.forEach(v => {
+    el("line", { x1: M.l, x2: M.l + pw, y1: Y(v), y2: Y(v), stroke: css("--grid") }, svg);
+    el("text", { x: M.l - 8, y: Y(v) + 4, "text-anchor": "end" }, svg).textContent = v;
+  });
+  el("text", { x: M.l - 8, y: M.t + ph / 2, "text-anchor": "end", style: "font-size:11px" }, svg).textContent = "ILI ‰";
+  // x축 눈금: 기간이 길면 연도, 짧으면 월
+  const long = (t1 - t0) > 400 * 864e5;
+  const d0 = new Date(t0), ticks = [];
+  for (let d = new Date(d0.getFullYear(), d0.getMonth() + 1, 1); d.getTime() < t1; d.setMonth(d.getMonth() + 1)) {
+    if (long ? d.getMonth() === 0 : true) ticks.push(new Date(d));
+  }
+  ticks.forEach(d => {
+    const x = X(d.getTime());
+    el("line", { x1: x, x2: x, y1: M.t + ph, y2: M.t + ph + 4, stroke: css("--axis") }, svg);
+    el("text", { x, y: H - 6, "text-anchor": "middle" }, svg).textContent = long ? d.getFullYear() : `${d.getMonth() + 1}월`;
+  });
+  el("line", { x1: M.l, x2: M.l + pw, y1: M.t + ph, y2: M.t + ph, stroke: css("--axis") }, svg);
+  // 기준선(절기마다 계단)
+  let thrPath = "";
+  rows.forEach((w, i) => {
+    const xa = X(w.t.getTime()), xb = X(w.t.getTime() + 7 * 864e5);
+    thrPath += (i === 0 || rows[i - 1].thr !== w.thr ? `M${xa},${Y(w.thr)}` : `L${xa},${Y(w.thr)}`) + `L${xb},${Y(w.thr)}`;
+  });
+  el("path", { d: thrPath, fill: "none", stroke: css("--ink"), "stroke-width": 1.5, "stroke-dasharray": "4 3", opacity: .7 }, svg);
+  // ILI 영역 + 선
+  const mid = w => X(w.t.getTime() + 3.5 * 864e5);
+  const line = rows.map((w, i) => `${i ? "L" : "M"}${mid(w)},${Y(w.ili)}`).join("");
+  el("path", { d: `${line}L${mid(rows[rows.length - 1])},${Y(0)}L${mid(rows[0])},${Y(0)}Z`, fill: css("--s1-soft") }, svg);
+  el("path", { d: line, fill: "none", stroke: css("--s1"), "stroke-width": 2, "stroke-linejoin": "round" }, svg);
+  // STL 이상치 표시
+  if (state.stl) rows.filter(w => w.stl).forEach(w =>
+    el("circle", { cx: mid(w), cy: Y(w.ili), r: 4.5, fill: css("--critical"), stroke: css("--surface"), "stroke-width": 2 }, svg));
+  // 절기 정점 라벨(전체 보기에서 큰 정점만)
+  const peaks = {};
+  rows.forEach(w => { if (!peaks[w.season] || w.ili > peaks[w.season].ili) peaks[w.season] = w; });
+  Object.values(peaks).filter(w => w.ili > 20).forEach(w => {
+    el("text", { x: mid(w), y: Y(w.ili) - 9, "text-anchor": "middle", style: `fill:${css("--ink")};font-weight:600;font-size:11.5px` }, svg).textContent = fmt(w.ili);
+  });
+  // 기준선 라벨(마지막)
+  const lw = rows[rows.length - 1];
+  el("text", { x: M.l + pw, y: Y(lw.thr) - 6, "text-anchor": "end", style: "font-size:11px" }, svg).textContent = `유행기준선 ${fmt(lw.thr)}`;
+  // 코로나 방역기 라벨
+  const cv = rows.filter(w => COVID.includes(w.season));
+  if (cv.length > 20) {
+    el("text", { x: (mid(cv[0]) + mid(cv[cv.length - 1])) / 2, y: M.t + 18, "text-anchor": "middle", style: "font-size:12px" }, svg).textContent = "코로나19 방역기 — 유행 소실";
+  }
+
+  // 신호 줄
+  const rh = 14, gap = 5, SH = SIGNALS.length * (rh + gap) + 4;
+  const s2 = el("svg", { width, height: SH, role: "img", "aria-label": "방법별 경보 주 타임라인" }, strip);
+  SIGNALS.forEach((sg, k) => {
+    const y = k * (rh + gap);
+    el("rect", { x: M.l, y, width: pw, height: rh, rx: 4, fill: css("--chip") }, s2);
+    el("text", { x: M.l - 8, y: y + rh - 3, "text-anchor": "end", style: k === 0 ? `fill:${css("--ink")};font-weight:600` : "" }, s2).textContent = sg.name;
+    rows.forEach(w => {
+      let on = w[sg.key], color = css("--s1");
+      if (sg.key === "early") { on = w.level > 0; color = css(["", "--warning", "--serious", "--critical"][w.level] || "--s1"); }
+      if (sg.key === "stl") color = css("--critical");
+      if (!on) return;
+      const xa = X(w.t.getTime()), xb = X(w.t.getTime() + 7 * 864e5);
+      el("rect", { x: xa, y, width: Math.max(1.2, xb - xa - (pw / rows.length > 4 ? 1 : 0)), height: rh, fill: color }, s2);
+    });
+  });
+
+  // 십자선 + 툴팁
+  const cross1 = el("line", { y1: M.t, y2: M.t + ph, stroke: css("--ink"), "stroke-width": 1, opacity: 0 }, svg);
+  const dot = el("circle", { r: 5, fill: css("--s1"), stroke: css("--surface"), "stroke-width": 2, opacity: 0 }, svg);
+  const cross2 = el("line", { y1: 0, y2: SH - 4, stroke: css("--ink"), "stroke-width": 1, opacity: 0 }, s2);
+  const card = host.closest(".card");
+  function move(ev) {
+    const r = ev.currentTarget.getBoundingClientRect();
+    const px = ev.clientX - r.left;
+    const tt = t0 + (px - M.l) / pw * (t1 - t0);
+    let i = Math.round((tt - t0) / (7 * 864e5) - 0.5); i = Math.max(0, Math.min(rows.length - 1, i));
+    const w = rows[i], x = mid(w);
+    [cross1, cross2].forEach(c => { c.setAttribute("x1", x); c.setAttribute("x2", x); c.setAttribute("opacity", .35); });
+    dot.setAttribute("cx", x); dot.setAttribute("cy", Y(w.ili)); dot.setAttribute("opacity", 1);
+    const hits = SIGNALS.slice(1).filter(s => w[s.key]).map(s => `<span>${s.name}</span>`).join("");
+    const s = SEASONS[w.season];
+    tip.innerHTML = `<div class="t-date">${fmtDate(w.t)} 주 · ${s.label}절기 ${w.sw}주차</div>
+      <div class="row"><span>ILI</span><b>${fmt(w.ili)}</b></div>
+      <div class="row"><span>유행기준선</span><b>${fmt(w.thr)}</b></div>
+      <div class="row"><span>단계</span><b>${LEVELS[w.level].icon} ${LEVELS[w.level].name}</b></div>
+      <div class="row"><span>EARS C2 z</span><b>${fmt(w.c2z)}</b></div>
+      <div class="row"><span>CUSUM S</span><b>${fmt(w.cusumS)}</b></div>
+      <div class="row"><span>STL 잔차 z</span><b>${fmt(w.stlz)}</b></div>
+      ${hits ? `<div class="hits">${hits}</div>` : ""}`;
+    const cr = card.getBoundingClientRect(), hr = host.getBoundingClientRect();
+    let left = hr.left - cr.left + x + 14;
+    if (left + 230 > cr.width) left = hr.left - cr.left + x - 244;
+    tip.style.left = left + "px"; tip.style.top = (hr.top - cr.top + 20) + "px"; tip.style.opacity = 1;
+  }
+  function leave() { [cross1, cross2, dot].forEach(c => c.setAttribute("opacity", 0)); tip.style.opacity = 0; }
+  [svg, s2].forEach(sv => { sv.addEventListener("pointermove", move); sv.addEventListener("pointerleave", leave); });
+
+  document.getElementById("mainLegend").innerHTML =
+    `<span><i style="border-color:var(--s1)"></i>주간 ILI</span>
+     <span><i style="border-color:var(--ink);border-top-style:dashed"></i>유행기준선(절기별)</span>
+     ${state.stl ? `<span><i style="width:10px;height:10px;border:0;border-radius:50%;background:var(--critical)"></i>STL 이상치(사후 점검)</span>` : ""}
+     ${LEVELS.slice(1).map(L => `<span class="lv"><i style="background:${L.color}"></i>${L.icon} ${L.name}</span>`).join("")}`;
+}
+document.querySelectorAll("#rangeSeg button").forEach(b => b.addEventListener("click", () => {
+  state.range = b.dataset.range;
+  document.querySelectorAll("#rangeSeg button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  renderMain();
+}));
+[["tgBands", "bands"], ["tgStl", "stl"]].forEach(([id, key]) => document.getElementById(id).addEventListener("click", e => {
+  state[key] = !state[key]; e.currentTarget.setAttribute("aria-pressed", state[key]); renderMain();
+}));
+
+/* ---------- 3. 방법 비교 ---------- */
+(function methods() {
+  const tb = document.querySelector("#methodTable tbody");
+  const maxLead = Math.max(...DATA.methods.map(m => m["선행 주수(중앙값)"] || 0));
+  const maxFa = Math.max(...DATA.methods.map(m => m["오경보율(%)"] || 0));
+  tb.innerHTML = DATA.methods.map(m => {
+    const best = m.name === "종합 조기신호", ref = m.name === "유행기준선", post = m.name === "STL 잔차";
+    const lead = m["선행 주수(중앙값)"], fa = m["오경보율(%)"];
+    return `<tr class="${best ? "best" : ""}">
+      <td><div class="mname">${m.name}${best ? '<span class="pill">채택</span>' : ref ? '<span class="pill gray">기준</span>' : post ? '<span class="pill gray">사후</span>' : ""}</div><div class="mdesc">${m.desc}</div></td>
+      <td>${m["탐지"]}/${m["유행 절기"]}</td>
+      <td><div class="bar"><div class="track"><div class="fill" style="width:${(lead || 0) / maxLead * 100}%;background:var(--s1)"></div></div><span class="num">${lead == null ? "–" : fmt(lead)}</span></div></td>
+      <td><div class="bar"><div class="track"><div class="fill" style="width:${(fa || 0) / maxFa * 100}%;background:var(--ink3)"></div></div><span class="num">${fmt(fa)}%</span></div></td>
+    </tr>`;
+  }).join("");
+  const b = DATA.methods.find(m => m.name === "종합 조기신호");
+  document.getElementById("methodNote").innerHTML =
+    `<b>채택 규칙</b>: EARS C2 또는 CUSUM이 울리고, 그 주 ILI가 기준선의 ${DATA.guard * 100}% 이상일 때만 조기신호를 낸다. ` +
+    `CUSUM은 C2보다 0.5주 빠르지만 바닥 근처 잔물결에도 반응하는데, 이 하한이 그 오경보를 걸러 낸다 ` +
+    `(${b["비유행 주"]}주 중 ${b["오경보 주"]}주). STL은 전체 기간을 보고 계산하므로 실시간 경보에는 쓰지 않는다.`;
+})();
+
+/* ---------- 3b. 절기 겹쳐 보기 ---------- */
+function renderOverlay() {
+  const host = document.getElementById("overlayChart"); host.innerHTML = "";
+  const width = host.clientWidth, H = 430, m = { l: 36, r: 64, t: 12, b: 26 }, pw = width - m.l - m.r, ph = H - m.t - m.b;
+  const by = {}; W.forEach(w => (by[w.season] = by[w.season] || []).push(w));
+  const yt = niceTicks(Math.max(...W.map(w => w.ili)) * 1.05), ymax = yt[yt.length - 1];
+  const X = sw => m.l + (sw - 1) / 52 * pw, Y = v => m.t + ph - v / ymax * ph;
+  const svg = el("svg", { width, height: H, role: "img", "aria-label": "절기 겹쳐 보기" }, host);
+  yt.forEach(v => {
+    el("line", { x1: m.l, x2: m.l + pw, y1: Y(v), y2: Y(v), stroke: css("--grid") }, svg);
+    el("text", { x: m.l - 6, y: Y(v) + 4, "text-anchor": "end" }, svg).textContent = v;
+  });
+  [[1, "9월"], [10, "11월"], [18, "1월"], [27, "3월"], [36, "5월"], [44, "7월"]].forEach(([sw, lab]) =>
+    el("text", { x: X(sw), y: H - 6, "text-anchor": "middle" }, svg).textContent = lab);
+  const path = arr => arr.map((w, i) => `${i ? "L" : "M"}${X(w.sw)},${Y(w.ili)}`).join("");
+  Object.entries(by).forEach(([s, arr]) => {
+    s = +s; if (s === CUR) return;
+    el("path", { d: path(arr), fill: "none", stroke: css(COVID.includes(s) ? "--past-covid" : "--past"), "stroke-width": 1.2 }, svg);
+  });
+  // 과거 중앙값
+  const past = Object.keys(by).map(Number).filter(s => s !== CUR && !COVID.includes(s));
+  const med = [];
+  for (let sw = 1; sw <= 52; sw++) {
+    const v = past.map(s => (by[s].find(w => w.sw === sw) || {}).ili).filter(v => v != null).sort((a, b) => a - b);
+    if (v.length) med.push({ sw, ili: v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2 });
+  }
+  el("path", { d: path(med), fill: "none", stroke: css("--ink"), "stroke-width": 1.6, "stroke-dasharray": "5 3" }, svg);
+  const cur = by[CUR];
+  el("path", { d: path(cur), fill: "none", stroke: css("--s1"), "stroke-width": 3, "stroke-linejoin": "round" }, svg);
+  const lw = cur[cur.length - 1];
+  el("circle", { cx: X(lw.sw), cy: Y(lw.ili), r: 5, fill: css("--s1"), stroke: css("--surface"), "stroke-width": 2 }, svg);
+  el("text", { x: X(lw.sw) + 9, y: Y(lw.ili) + 4, style: `fill:${css("--ink")};font-weight:600` }, svg).textContent = `${SEASONS[CUR].label}`;
+  const mw = med.find(w => w.sw === lw.sw);
+  // 툴팁
+  const cross = el("line", { y1: m.t, y2: m.t + ph, stroke: css("--ink"), opacity: 0 }, svg);
+  const card = host.closest(".card");
+  let otip = card.querySelector(".tip");
+  if (!otip) { otip = document.createElement("div"); otip.className = "tip"; card.appendChild(otip); card.style.position = "relative"; }
+  svg.addEventListener("pointermove", ev => {
+    const r = svg.getBoundingClientRect();
+    const sw = Math.max(1, Math.min(52, Math.round((ev.clientX - r.left - m.l) / pw * 52 + 1)));
+    cross.setAttribute("x1", X(sw)); cross.setAttribute("x2", X(sw)); cross.setAttribute("opacity", .3);
+    const c = cur.find(w => w.sw === sw), md = med.find(w => w.sw === sw);
+    const rowsHtml = Object.entries(by).filter(([s]) => +s !== CUR).map(([s, arr]) => {
+      const w = arr.find(x => x.sw === sw); return w ? `<div class="row"><span>${SEASONS[s].label}</span><b>${fmt(w.ili)}</b></div>` : "";
+    }).join("");
+    otip.innerHTML = `<div class="t-date">절기 ${sw}주차</div>
+      <div class="row"><span>이번 절기</span><b>${c ? fmt(c.ili) : "아직 없음"}</b></div>
+      <div class="row"><span>과거 중앙값</span><b>${md ? fmt(md.ili) : "–"}</b></div><hr style="border:0;border-top:1px solid var(--grid);margin:6px 0">${rowsHtml}`;
+    const cr = card.getBoundingClientRect(), hr = host.getBoundingClientRect();
+    let left = hr.left - cr.left + X(sw) + 14; if (left + 220 > cr.width) left = hr.left - cr.left + X(sw) - 234;
+    otip.style.left = left + "px"; otip.style.top = (hr.top - cr.top) + "px"; otip.style.opacity = 1;
+  });
+  svg.addEventListener("pointerleave", () => { cross.setAttribute("opacity", 0); otip.style.opacity = 0; });
+  host.dataset.note = mw ? `${lw.sw}주차: 이번 ${fmt(lw.ili)} vs 과거 중앙값 ${fmt(mw.ili)}` : "";
+}
+
+/* ---------- 4. 알고리즘 설명 + 표 ---------- */
+document.getElementById("algo").innerHTML = [
+  ["① 유행기준선", `과거 3개 절기(코로나기 제외)에서 기준선 아래 주만 골라 <code>평균 + 2×SD</code>. 값이 안정될 때까지 반복한다. 질병관리청 공식값이 있는 절기(2025-26: 9.1, 2026-27: 12.9)는 공식값을 쓴다.`],
+  ["② EARS C1·C2·C3", `최근 7주를 기준선으로 <code>z = (x − 평균) / SD</code>. C1은 바로 앞 7주, C2는 2주 띄운 7주, C3는 최근 3주 C2 초과분 합. C1·C2는 z&gt;3, C3는 합&gt;2에서 경보.`],
+  ["③ CUSUM", `2주 띄운 8주 이동 기준선 대비 <code>S = max(0, S + z − 0.5)</code>를 누적해 S&gt;3이면 경보. 경보 뒤와 절기 시작 때 0으로 되돌린다.`],
+  ["④ STL 잔차", `log(1+ILI)를 52주 주기로 추세·계절·잔차로 나누고, 잔차의 강건 z(중앙값·MAD) &gt; 3인 주를 표시. 전체 기간을 써서 계산하므로 사후 점검용이다.`],
+  ["⑤ 머신러닝은 제외", `Isolation Forest 등은 약 480주·변수 1개 규모에서 위 통계 방법보다 나은 점이 없고, 왜 경보가 났는지 설명하기 어렵다.`],
+].map(([h, p]) => `<div><h3>${h}</h3><p>${p}</p></div>`).join("");
+
+(function table() {
+  const rows = W.slice(-26).reverse();
+  document.getElementById("dataTable").innerHTML =
+    `<thead><tr><th>주 시작일</th><th>ILI</th><th>기준선</th><th>단계</th><th>C1</th><th>C2</th><th>C3</th><th>CUSUM</th><th>STL</th></tr></thead><tbody>` +
+    rows.map(w => `<tr><td>${fmtDate(w.t)}</td><td>${fmt(w.ili)}</td><td>${fmt(w.thr)}</td>
+      <td><span class="lv"><i style="background:${LEVELS[w.level].color}"></i>${LEVELS[w.level].icon} ${LEVELS[w.level].name}</span></td>
+      ${["c1", "c2", "c3", "cusum", "stl"].map(k => `<td>${w[k] ? "●" : "·"}</td>`).join("")}</tr>`).join("") + "</tbody>";
+})();
+
+document.getElementById("foot").innerHTML = [
+  `자료: ${DATA.source} (<code>${DATA.file}</code>), ${W[0].date} ~ ${DATA.lastDate} 주 시작일, 잠정치.`,
+  `유행기준선 공식값은 2025-26(9.1)·2026-27(12.9)만 저장소에 출처가 있다. 다른 절기는 위 ①로 추정한 값이라 공식 기준과 다를 수 있다(2023-24·2024-25 추정치 15.4·19.5는 코로나 이후 긴 꼬리 때문에 높다).`,
+  `조기신호의 하한(기준선의 ${DATA.guard * 100}%)은 같은 자료로 고른 값이다. 새 절기 자료로 다시 확인해야 한다.`,
+  `2023-24절기는 9월 셋째 주에 이미 기준선을 넘어, 기준선이 쌓이기 전이라 조기신호가 앞서지 못했다(탐지 6/7의 빠진 1절기).`,
+  `재생성: <code>uv run python days/day17/tools/build_surveillance.py</code>`,
+].map(s => `<li>${s}</li>`).join("");
+
+renderMain(); renderOverlay();
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { renderMain(); renderOverlay(); }, 120); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { renderMain(); renderOverlay(); });
+document.querySelectorAll("[data-theme-set]").forEach(b => b.addEventListener("click", () => { renderMain(); renderOverlay(); }));
+</script>
+</body>
+</html>
