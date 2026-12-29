@@ -32,3 +32,10 @@
 2026-12-28	obesity.csv	6573cdd9c0a5
 2026-12-28	smoking.csv	a8236d23e53a
 2026-12-28	walking.csv	dba9ec6cd6d0
+2026-12-29 10:50	Day21 3교시 D21-06B	data/synthetic/knhanes/hn25_synth.csv	8949줄	05ec6643a817
+2026-12-29 10:50	Day21 3교시 D21-06B	data/synthetic/knhanes/hn25_codebook.csv	44줄	563d7917c0b2
+2026-12-29 10:50	Day21 3교시 D21-06B	data/synthetic/knhanes/hn25_truth.csv	7줄	c2425fdb4d4d
+2026-12-29 11:40	Day21 D21-15	src/hc/survey.py	41줄	cf08e4b3b596
+2026-12-29 11:40	Day21 D21-15	docs/knhanes/vars_selected.csv	31줄	308f81eab487
+2026-12-29 11:40	Day21 D21-15	docs/data_dictionary/knhanes_vars.md	39줄	709c3e92aa6d
+2026-12-29 11:40	Day21 D21-15	docs/analysis_plan/knhanes_plan_v0.md	48줄	ad743e1fa03c
