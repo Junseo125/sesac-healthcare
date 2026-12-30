@@ -39,3 +39,6 @@
 2026-12-29 11:40	Day21 D21-15	docs/knhanes/vars_selected.csv	31줄	308f81eab487
 2026-12-29 11:40	Day21 D21-15	docs/data_dictionary/knhanes_vars.md	39줄	709c3e92aa6d
 2026-12-29 11:40	Day21 D21-15	docs/analysis_plan/knhanes_plan_v0.md	48줄	ad743e1fa03c
+2026-12-30 12:29	Day22 3·6·7교시 D22-10·20A·22B	data/processed/knhanes_adult.parquet	545줄	600798c148ef
+2026-12-30 12:29	Day22 3·6·7교시 D22-10·20A·22B	src/hc/knhanes.py	156줄	416e62a2a5cc
+2026-12-30 12:29	Day22 3·6·7교시 D22-10·20A·22B	docs/data_dictionary/special_rules.csv	41줄	9e4674dd92fb

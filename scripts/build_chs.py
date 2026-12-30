@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from hc import chs_webapp as chs
+from hc import chs2
 
 RAW = ROOT / "data" / "raw" / "chs" / "2025"
 OUT = ROOT / "data" / "processed" / "chs2025"
@@ -44,8 +44,8 @@ def validate(t: dict) -> list[str]:
         bad.append(f"PDF 공식 중앙값을 {c['official_2025_compared']}개 지표밖에 읽지 못함")
     if c["official_max_absdiff"] is not None and c["official_max_absdiff"] > 0.5:
         bad.append(f"공식 중앙값과 차이가 큼(최대 {c['official_max_absdiff']}%p)")
-    sgg_nos = {d["no"] for d in chs.INDICATORS if d["sgg"]}
-    got = set(t["long"][t["long"].year == chs.LATEST].no)
+    sgg_nos = {d["no"] for d in chs2.INDICATORS if d["sgg"]}
+    got = set(t["long"][t["long"].year == chs2.LATEST].no)
     if not sgg_nos <= got:
         bad.append(f"2025 값이 없는 시군구 지표: {sorted(sgg_nos - got)}")
     return bad
@@ -80,12 +80,6 @@ def push(sheets: dict):
             t0 = time.time()
             write_sheet(sh, name, t["header"], t["rows"])
             print(f"  {name}: {len(t['rows']):,}행 ({time.time() - t0:.0f}초, 서비스 계정)")
-        # gspread는 Apps Script 캐시를 모른다 → 웹앱에 캐시 무효화를 요청한다(없으면 대시보드 '새로고침'을 누르라고 알린다)
-        if web is not None:
-            webapp_post(web, "chs_bump")
-            print("  웹앱 CHS 캐시를 비웠습니다")
-        else:
-            print("  주의: 웹앱 설정이 없어 캐시를 비우지 못했습니다. 대시보드에서 '새로고침'을 누르세요")
         return
     if web is None:
         sys.exit(f"시트에 쓸 방법이 없습니다: 서비스 계정 키({key})도, .env의 HC_WEBAPP_URL·HC_FORECAST_TOKEN도 없습니다")
@@ -105,9 +99,9 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     t0 = time.time()
-    before = {p.name: chs.sha256(p) for p in sorted(args.raw.glob("*.xlsx"))}
-    t = chs.build_tables(args.raw)
-    after = {p.name: chs.sha256(p) for p in sorted(args.raw.glob("*.xlsx"))}
+    before = {p.name: chs2.sha256(p) for p in sorted(args.raw.glob("*.xlsx"))}
+    t = chs2.build_tables(args.raw)
+    after = {p.name: chs2.sha256(p) for p in sorted(args.raw.glob("*.xlsx"))}
     if before != after:
         sys.exit("원본 엑셀이 작업 중에 바뀌었습니다. 멈춥니다.")
     c = t["checks"]
@@ -122,7 +116,7 @@ def main(argv=None):
     if bad:
         sys.exit("검증 실패:\n  - " + "\n  - ".join(bad))
 
-    sheets = chs.to_sheets(t, datetime.now(KST).strftime("%Y-%m-%d %H:%M KST"))
+    sheets = chs2.to_sheets(t, datetime.now(KST).strftime("%Y-%m-%d %H:%M KST"))
     write_csvs(sheets, c, t["official"], args.out)
     print("CSV 저장: " + str(args.out.relative_to(ROOT)).replace("\\", "/") + " — "
           + ", ".join(f"{k} {len(v['rows']):,}행" for k, v in sheets.items()))
